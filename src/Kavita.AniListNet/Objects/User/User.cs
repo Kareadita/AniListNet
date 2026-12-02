@@ -60,19 +60,19 @@ public class User
     /// </summary>
     /// <remarks>Requires user authentication with AniList!</remarks>
     [GqlSelection("isFollowing")]
-    public bool IsFollowing { get; private set; }
+    public bool? IsFollowing { get; private set; }
 
     /// <summary>
     /// If this user if following the authenticated user.
     /// </summary>
     /// <remarks>Requires user authentication with AniList!</remarks>
     [GqlSelection("isFollower")]
-    public bool IsFollower { get; private set; }
+    public bool? IsFollower { get; private set; }
 
     /// <summary>
     /// If the user is blocked by the authenticated user.
     /// </summary>
     /// <remarks>Requires user authentication with AniList!</remarks>
     [GqlSelection("isBlocked")]
-    public bool IsBlocked { get; private set; }
+    public bool? IsBlocked { get; private set; }
 }

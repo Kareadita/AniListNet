@@ -12,7 +12,6 @@ permissions:
 jobs:
   run-release-tool:
     name: Release
-    if: github.repository == 'Kareadita/anilistnet'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code

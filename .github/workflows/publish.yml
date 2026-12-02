@@ -1,15 +1,63 @@
+name: 'Release'
+
 on:
   push:
-    branches: ["main"]
-
-permissions:
-  contents: write
-  pull-requests: read
-  packages: write
+    branches:
+      - "main"
 
 jobs:
-  run-release-tool:
-    uses: Kareadita/GitHubActions/.github/workflows/release-tools.base.yml@main
-    secrets: inherit
-    with:
-      config-path: publish.yaml
+  run-tool:
+    runs-on: ubuntu-latest
+    env:
+      NUGET_USER: ${{ secrets.NUGET_USER }}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Find current Pull Request
+        uses: jwalton/gh-find-current-pr@v1
+        id: findPr
+        with:
+          state: all
+          github-token: '${{ secrets.GITHUB_TOKEN }}'
+
+      - name: Resolve PR refs
+        id: prRefs
+        if: steps.findPr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api "repos/${{ github.repository }}/pulls/${{ steps.findPr.outputs.number }}" \
+            --jq '"head_ref=\(.head.ref)\nbase_ref=\(.base.ref)"' >> "$GITHUB_OUTPUT"
+
+      - name: Setup .NET
+        if: steps.findPr.outputs.number != ''
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Login to NuGet
+        if: steps.findPr.outputs.number != '' && env.NUGET_USER != ''
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ env.NUGET_USER }}
+
+      - name: Install Kavita.ReleaseTools
+        if: steps.findPr.outputs.number != ''
+        run: |
+          dotnet tool install --global Kavita.ReleaseTools
+
+      - name: Run Kavita.ReleaseTools
+        if: steps.findPr.outputs.number != ''
+        run: GITHUB_HEAD_REF="$HEAD_REF" kavita-releasetools run --config release.yaml
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_REF: ${{ steps.prRefs.outputs.head_ref }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TARGET_BRANCH: ${{ steps.prRefs.outputs.base_ref }}
+          PR_TITLE: ${{ steps.findPr.outputs.title }}
+          PR_NUMBER: ${{ steps.findPr.outputs.number }}
+          PR_DESCRIPTION: ${{ steps.findPr.outputs.body }}
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}

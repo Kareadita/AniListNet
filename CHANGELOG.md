@@ -1,3 +1,18 @@
+## [Normalize invalid token errors (v0.1.6)] - 2026-12-09
+
+### **Fixed**
+* Fixed: Fixed invalid tokens not throwing 401
+
+---
+## [Allow nullable User relationship flags (v0.1.5)] - 2026-12-03
+_PR #18 by @Fesaa_
+
+### **Changed**
+* Changed: `User.IsFollowing`, `User.IsFollower` and `User.IsBlocked` are now nullable (`bool?`), as AniList does not always return them
+
+
+
+---
 ## [Support for custom HttpClients] - 2026-08-15
 
 ### **Added**

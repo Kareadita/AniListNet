@@ -57,6 +57,17 @@ public partial class AniClient(HttpClient client)
         return IsAuthenticated;
     }
 
+    /// <summary>
+    /// AniList reports a revoked/expired token as a 400 (Bad Request) with the GraphQL error "Invalid token"
+    /// rather than a 401. Normalize it to <see cref="HttpStatusCode.Unauthorized"/> so callers can rely on the status code.
+    /// </summary>
+    private static HttpStatusCode NormalizeStatusCode(string errorMessage, HttpStatusCode statusCode)
+    {
+        return string.Equals(errorMessage, "Invalid token", StringComparison.OrdinalIgnoreCase)
+            ? HttpStatusCode.Unauthorized
+            : statusCode;
+    }
+
     private async Task<JToken> PostRequestAsync(GqlSelection selection, bool isMutation = false, CancellationToken cancellationToken = default)
     {
         // Build selection
@@ -85,18 +96,15 @@ public partial class AniClient(HttpClient client)
         var responseJson = JObject.Parse(responseText);
 
         if (!response.IsSuccessStatusCode)
-            throw new AniException
-            (
-                responseJson["errors"]!.First!["message"]!.ToString(),
-                bodyText ?? string.Empty,
-                responseText,
-                response.StatusCode
-            );
+        {
+            var message = responseJson["errors"]!.First!["message"]!.ToString();
+            throw new AniException(message, bodyText ?? string.Empty, responseText, NormalizeStatusCode(message, response.StatusCode));
+        }
 
         if (responseJson["errors"] != null)
         {
             var errorMessage = responseJson["errors"]!.First!["message"]?.ToString() ?? "Unknown GraphQL error";
-            throw new AniException(errorMessage, bodyText ?? string.Empty, responseText, response.StatusCode);
+            throw new AniException(errorMessage, bodyText ?? string.Empty, responseText, NormalizeStatusCode(errorMessage, response.StatusCode));
         }
 
         return responseJson["data"]!;
